@@ -170,3 +170,43 @@ archive-level effective dates, load ID, and UTC load timestamp. The CMS MPFS
 RVUs, indicators, and conversion factor are Medicare reference inputs only;
 they are not payer-specific contractual allowed amounts and must not be used as
 underpayment evidence without an applicable contract and approved methodology.
+
+## Day 8: configure dbt Core
+
+Install the project dependencies, including dbt Core and the PostgreSQL adapter:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+The tracked `dbt/profiles.yml` contains environment-variable references only;
+it does not contain private credentials. Configure the ignored repository-root
+`.env` as described in Day 2, then load those values into the current shell:
+
+```powershell
+Get-Content .env | ForEach-Object {
+    if ($_ -and -not $_.StartsWith('#')) {
+        $name, $value = $_ -split '=', 2
+        [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+    }
+}
+```
+
+Start PostgreSQL and validate the dbt configuration and connection:
+
+```powershell
+docker compose up -d postgres
+dbt debug --project-dir dbt --profiles-dir dbt
+dbt compile --project-dir dbt --profiles-dir dbt
+```
+
+The profile reads `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
+`POSTGRES_USER`, and `POSTGRES_PASSWORD`; `DBT_TARGET` and `DBT_THREADS` are
+optional. Never put actual credentials in `dbt/profiles.yml` or commit `.env`.
+
+The `raw_synthea` and `raw_cms` sources point to the PostgreSQL `raw` schema.
+Staging models are configured as views in `staging`; intermediate models are
+ephemeral; and core, reconciliation, and finance models are configured as
+tables in `analytics`. The schema-name macro prevents dbt from prefixing these
+approved schema names with the target schema. Existing empty SQL model files
+remain placeholders and are intentionally not implemented as part of Day 8.

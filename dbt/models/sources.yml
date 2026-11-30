@@ -1,0 +1,56 @@
+version: 2
+
+sources:
+  - name: raw_synthea
+    description: >-
+      Unmodified-value raw tables loaded from the official November 2021
+      Synthea 1K synthetic patient sample. These records and financial fields
+      are synthetic and do not represent actual patients or hospital revenue.
+    database: "{{ env_var('POSTGRES_DB') }}"
+    schema: raw
+    loader: python
+    tables:
+      - name: patients
+        description: Synthetic patient demographics and aggregate synthetic costs.
+        loaded_at_field: _loaded_at_utc
+      - name: encounters
+        description: Synthetic healthcare encounters and encounter-level amounts.
+        loaded_at_field: _loaded_at_utc
+      - name: procedures
+        description: Synthetic procedures associated with encounters.
+        loaded_at_field: _loaded_at_utc
+      - name: medications
+        description: Synthetic medication events associated with encounters.
+        loaded_at_field: _loaded_at_utc
+      - name: conditions
+        description: Synthetic condition records associated with encounters.
+        loaded_at_field: _loaded_at_utc
+      - name: claims
+        description: Synthetic claim headers without a direct encounter identifier.
+        loaded_at_field: _loaded_at_utc
+      - name: claims_transactions
+        description: Synthetic claim charge, payment, adjustment, and transfer lines.
+        loaded_at_field: _loaded_at_utc
+      - name: payers
+        description: Synthetic payer reference and aggregate fields.
+        loaded_at_field: _loaded_at_utc
+
+  - name: raw_cms
+    description: >-
+      Version-pinned CMS reference tables. MPFS values are Medicare reference
+      inputs and are not payer-specific contractual reimbursement amounts.
+    database: "{{ env_var('POSTGRES_DB') }}"
+    schema: raw
+    loader: python
+    tables:
+      - name: cms_icd10cm_fy2027
+        description: FY 2027 ICD-10-CM code descriptions effective 2026-10-01.
+        loaded_at_field: _loaded_at_utc
+      - name: cms_hcpcs_2026_q4
+        description: October 2026 HCPCS reference effective 2026-10-01.
+        loaded_at_field: _loaded_at_utc
+      - name: cms_mpfs_rvu26d
+        description: >-
+          October 2026 non-QPP Medicare Physician Fee Schedule RVU reference;
+          not a payer contract or evidence of underpayment.
+        loaded_at_field: _loaded_at_utc

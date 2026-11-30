@@ -1,0 +1,44 @@
+name: healthcare_revenue_cycle
+version: 1.0.0
+config-version: 2
+
+profile: healthcare_revenue_cycle
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+  - "logs"
+
+models:
+  healthcare_revenue_cycle:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ["staging"]
+    intermediate:
+      +materialized: ephemeral
+      +schema: analytics
+      +tags: ["intermediate"]
+    core:
+      +materialized: table
+      +schema: analytics
+      +tags: ["core"]
+    reconciliation:
+      +materialized: table
+      +schema: analytics
+      +tags: ["reconciliation"]
+    finance:
+      +materialized: table
+      +schema: analytics
+      +tags: ["finance"]
