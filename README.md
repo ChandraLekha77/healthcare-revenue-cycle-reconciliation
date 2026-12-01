@@ -210,3 +210,38 @@ ephemeral; and core, reconciliation, and finance models are configured as
 tables in `analytics`. The schema-name macro prevents dbt from prefixing these
 approved schema names with the target schema. Existing empty SQL model files
 remain placeholders and are intentionally not implemented as part of Day 8.
+
+## Day 9: run Synthea staging transformations
+
+After the Day 6 raw load is reconciled and PostgreSQL is running, execute and
+test only the staging layer:
+
+```powershell
+dbt run --select staging --project-dir dbt --profiles-dir dbt
+dbt test --select staging --project-dir dbt --profiles-dir dbt
+```
+
+Compare raw and staging counts using the checked-in validation query:
+
+```powershell
+Get-Content sql/validation/staging_reconciliation.sql -Raw |
+    docker compose exec -T postgres psql -U $env:POSTGRES_USER `
+        -d $env:POSTGRES_DB -f -
+```
+
+Inspect representative typed values and their raw counterparts:
+
+```powershell
+docker compose exec postgres psql -U $env:POSTGRES_USER `
+    -d $env:POSTGRES_DB -c "SELECT * FROM staging.stg_patients LIMIT 5;"
+
+docker compose exec postgres psql -U $env:POSTGRES_USER `
+    -d $env:POSTGRES_DB -c "SELECT * FROM staging.stg_claims_transactions LIMIT 5;"
+```
+
+Staging views trim text, convert blanks to `NULL`, normalize codes to uppercase,
+and safely type dates, timestamps, integers, and numerics. Invalid typed values
+remain diagnosable through the corresponding `_raw` value and source lineage.
+Duplicate rules and the staging dictionary are documented in
+`docs/DATA_DICTIONARY.md`. No staging rule infers a diagnosis/procedure code
+system or a contractual reimbursement amount.

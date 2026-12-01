@@ -1,0 +1,125 @@
+version: 2
+
+models:
+  - name: stg_patients
+    description: >-
+      One normalized patient row per patient_id. Repeated identifiers retain the
+      newest raw load and remain measurable through source_duplicate_count.
+    columns:
+      - name: patient_id
+        description: Trimmed synthetic patient identifier.
+        data_tests: [not_null, unique]
+      - name: birth_date
+        description: Safely parsed birth date; source text remains in birth_date_raw.
+        data_tests: [not_null]
+      - name: source_row_number
+        description: Original CSV record number supplied by raw ingestion.
+        data_tests: [not_null]
+      - name: source_duplicate_count
+        description: Number of raw records sharing the selected patient identifier.
+        data_tests: [not_null]
+
+  - name: stg_encounters
+    description: >-
+      One normalized encounter row per encounter_id, retaining the newest load
+      when a repeated identifier exists.
+    columns:
+      - name: encounter_id
+        data_tests: [not_null, unique]
+      - name: patient_id
+        data_tests: [not_null]
+      - name: encounter_start_at
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
+
+  - name: stg_procedures
+    description: >-
+      Normalized synthetic procedures. Only exact source-field duplicates are
+      collapsed; the retained row has duplicate_rank 1.
+    columns:
+      - name: patient_id
+        data_tests: [not_null]
+      - name: encounter_id
+        data_tests: [not_null]
+      - name: procedure_code
+        data_tests: [not_null]
+      - name: procedure_start_at
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
+
+  - name: stg_medications
+    description: >-
+      Normalized synthetic medication events with exact source-field duplicate
+      handling and preserved raw date, code, count, and amount values.
+    columns:
+      - name: patient_id
+        data_tests: [not_null]
+      - name: encounter_id
+        data_tests: [not_null]
+      - name: medication_code
+        data_tests: [not_null]
+      - name: medication_start_at
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
+
+  - name: stg_conditions
+    description: >-
+      Normalized synthetic conditions. A missing stop date remains null and is
+      not interpreted as a fabricated resolution date.
+    columns:
+      - name: patient_id
+        data_tests: [not_null]
+      - name: encounter_id
+        data_tests: [not_null]
+      - name: condition_code
+        data_tests: [not_null]
+      - name: condition_start_at
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
+
+  - name: stg_claims
+    description: >-
+      One normalized claim row per claim_id. Diagnosis values are formatting-
+      normalized only; their code system is not inferred.
+    columns:
+      - name: claim_id
+        data_tests: [not_null, unique]
+      - name: patient_id
+        data_tests: [not_null]
+      - name: service_at
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
+
+  - name: stg_claims_transactions
+    description: >-
+      One normalized transaction row per transaction_id. Source monetary signs
+      and separate payment, adjustment, transfer, and outstanding fields remain
+      unchanged; no financial classification is inferred in staging.
+    columns:
+      - name: transaction_id
+        data_tests: [not_null, unique]
+      - name: claim_id
+        data_tests: [not_null]
+      - name: patient_id
+        data_tests: [not_null]
+      - name: transaction_type
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
+
+  - name: stg_payers
+    description: >-
+      One normalized synthetic payer row per payer_id. Aggregate financial
+      values remain synthetic source attributes, not actual provider revenue.
+    columns:
+      - name: payer_id
+        data_tests: [not_null, unique]
+      - name: payer_name
+        data_tests: [not_null]
+      - name: source_row_number
+        data_tests: [not_null]
