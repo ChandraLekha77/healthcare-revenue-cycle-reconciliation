@@ -245,3 +245,24 @@ remain diagnosable through the corresponding `_raw` value and source lineage.
 Duplicate rules and the staging dictionary are documented in
 `docs/DATA_DICTIONARY.md`. No staging rule infers a diagnosis/procedure code
 system or a contractual reimbursement amount.
+
+## Day 10: build and test core analytical models
+
+After PostgreSQL is running and the staging models have passed their tests, run
+the core models and their upstream dependencies:
+
+```powershell
+dbt build --select +path:models/core --project-dir dbt --profiles-dir dbt
+```
+
+Run only the tests defined on the core models when diagnosing a failure:
+
+```powershell
+dbt test --select path:models/core --project-dir dbt --profiles-dir dbt
+```
+
+The core layer contains patient, payer, and observed-procedure dimensions plus
+encounter, claim, and claim-transaction facts. Model grains, primary identifiers,
+supported relationships, procedure-description conflicts, and deliberately
+excluded joins are documented in `docs/DATA_MODEL.md`. The build does not infer
+an encounter-to-claim relationship or a transaction-to-procedure relationship.

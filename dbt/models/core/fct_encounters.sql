@@ -1,0 +1,21 @@
+select
+    encounter_id,
+    patient_id,
+    organization_id,
+    provider_id,
+    payer_id,
+    encounter_start_at,
+    encounter_stop_at,
+    encounter_class,
+    encounter_code,
+    encounter_description,
+    base_encounter_cost,
+    total_claim_cost,
+    payer_coverage,
+    reason_code,
+    reason_description,
+    source_filename,
+    source_row_number,
+    load_id,
+    loaded_at_utc
+from {{ ref('stg_encounters') }}

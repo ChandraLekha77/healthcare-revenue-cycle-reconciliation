@@ -1,0 +1,20 @@
+select
+    patient_id,
+    birth_date,
+    death_date,
+    marital_status,
+    race,
+    ethnicity,
+    gender,
+    birthplace,
+    city,
+    state,
+    county,
+    postal_code,
+    healthcare_expenses,
+    healthcare_coverage,
+    source_filename,
+    source_row_number,
+    load_id,
+    loaded_at_utc
+from {{ ref('stg_patients') }}

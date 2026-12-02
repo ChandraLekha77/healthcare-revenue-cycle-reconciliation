@@ -1,0 +1,117 @@
+version: 2
+
+models:
+  - name: dim_patients
+    description: >-
+      Synthetic patient dimension at one row per patient_id. Direct synthetic
+      identifiers, names, and street-level address fields are intentionally excluded.
+    columns:
+      - name: patient_id
+        description: Primary identifier for the synthetic patient dimension.
+        data_tests: [not_null, unique]
+      - name: gender
+        description: Source gender code; the pinned source contains F and M only.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["F", "M"]
+      - name: birth_date
+        data_tests: [not_null]
+
+  - name: dim_payers
+    description: >-
+      Synthetic payer dimension at one row per payer_id. Financial attributes
+      are source aggregates and are not actual payer contracts or provider revenue.
+    columns:
+      - name: payer_id
+        description: Primary identifier for the synthetic payer dimension.
+        data_tests: [not_null, unique]
+      - name: payer_name
+        data_tests: [not_null]
+
+  - name: dim_procedures
+    description: >-
+      Procedure-code dimension at one row per observed Synthea procedure_code.
+      A description is populated only when the source has exactly one distinct
+      description for the code; conflicts remain measurable and unresolved.
+    columns:
+      - name: procedure_code
+        description: Primary identifier at the observed source-code grain.
+        data_tests: [not_null, unique]
+      - name: description_variant_count
+        description: Count of distinct source descriptions observed for the code.
+        data_tests: [not_null]
+      - name: source_occurrence_count
+        data_tests: [not_null]
+
+  - name: fct_encounters
+    description: Synthetic encounter fact at one row per encounter_id.
+    columns:
+      - name: encounter_id
+        description: Primary identifier and grain of the encounter fact.
+        data_tests: [not_null, unique]
+      - name: patient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_patients')
+                field: patient_id
+      - name: payer_id
+        description: Nullable payer relationship from the encounter source.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_payers')
+                field: payer_id
+      - name: encounter_start_at
+        data_tests: [not_null]
+
+  - name: fct_claims
+    description: >-
+      Synthetic claim-header fact at one row per claim_id. It does not include an
+      encounter foreign key because the selected claim source has none.
+    columns:
+      - name: claim_id
+        description: Primary identifier and grain of the claim fact.
+        data_tests: [not_null, unique]
+      - name: patient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_patients')
+                field: patient_id
+      - name: service_at
+        data_tests: [not_null]
+
+  - name: fct_claims_transactions
+    description: >-
+      Synthetic claim-transaction fact at one row per transaction_id. Monetary
+      components preserve their source signs and are not reclassified here.
+    columns:
+      - name: transaction_id
+        description: Primary identifier and grain of the transaction fact.
+        data_tests: [not_null, unique]
+      - name: claim_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_claims')
+                field: claim_id
+      - name: patient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_patients')
+                field: patient_id
+      - name: transaction_type
+        description: >-
+          Transaction category from the pinned Synthea claims-transactions source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["CHARGE", "PAYMENT", "TRANSFERIN", "TRANSFEROUT"]
