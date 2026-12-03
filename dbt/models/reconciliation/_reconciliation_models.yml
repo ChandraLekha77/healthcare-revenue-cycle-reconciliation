@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: fct_unbilled_encounters
+    description: >-
+      Encounter-grain review queue containing unmatched encounters. A row is a
+      potentially unbilled exception, not proof that billing was required.
+    columns:
+      - name: encounter_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_encounters')
+                field: encounter_id
+      - name: encounter_claim_match_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [unmatched]
+      - name: review_classification
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [potentially_unbilled_requires_review]

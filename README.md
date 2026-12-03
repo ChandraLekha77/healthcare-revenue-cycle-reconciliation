@@ -266,3 +266,33 @@ encounter, claim, and claim-transaction facts. Model grains, primary identifiers
 supported relationships, procedure-description conflicts, and deliberately
 excluded joins are documented in `docs/DATA_MODEL.md`. The build does not infer
 an encounter-to-claim relationship or a transaction-to-procedure relationship.
+
+## Days 11 and 12: run matching reconciliation
+
+After the staging and core models have built successfully, build the matching
+models and the potentially-unbilled review table:
+
+```powershell
+dbt build --select int_encounter_claim_matching int_claim_payment_matching `
+    fct_unbilled_encounters matching_classification_consistency `
+    --project-dir dbt --profiles-dir dbt
+```
+
+Inspect the encounter match counts and denominator:
+
+```powershell
+docker compose exec postgres psql -U $env:POSTGRES_USER `
+    -d $env:POSTGRES_DB -c "SELECT encounter_claim_match_status, COUNT(*) FROM analytics.int_encounter_claim_matching GROUP BY 1 ORDER BY 1;"
+```
+
+Inspect claim transaction and payment-activity classifications:
+
+```powershell
+docker compose exec postgres psql -U $env:POSTGRES_USER `
+    -d $env:POSTGRES_DB -c "SELECT payment_matching_status, COUNT(*) FROM analytics.int_claim_payment_matching GROUP BY 1 ORDER BY 1;"
+```
+
+The encounter rule uses appointment-to-encounter identifier equality with a
+patient guard. Claim transactions use only the direct claim identifier. Payment
+activity is never labelled fully paid without contractual and adjudication data.
+Complete rules and limitations are in `docs/RECONCILIATION_RULES.md`.

@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: int_encounter_claim_matching
+    description: >-
+      Encounter-grain reconciliation using claim appointment_id equal to
+      encounter_id with patient_id equality as a required validation guard.
+    columns:
+      - name: encounter_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_encounters')
+                field: encounter_id
+      - name: encounter_claim_match_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - unmatched
+                  - matched_single_claim
+                  - matched_multiple_claims_review
+      - name: matched_claim_count
+        data_tests: [not_null]
+      - name: eligible_encounter_count
+        data_tests: [not_null]
+      - name: encounter_claim_match_rate
+        data_tests: [not_null]
+
+  - name: int_claim_payment_matching
+    description: >-
+      Claim-grain transaction and payment-activity reconciliation joined by the
+      supported claim_id. It does not assert that payment activity means paid in full.
+    columns:
+      - name: claim_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_claims')
+                field: claim_id
+      - name: claim_transaction_match_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [no_transactions, matched_by_claim_id]
+      - name: payment_matching_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - no_transactions
+                  - transactions_no_payment
+                  - payment_activity_outstanding_unknown
+                  - payment_activity_with_reported_outstanding
+                  - payment_activity_no_reported_outstanding
+      - name: transaction_count
+        data_tests: [not_null]
+      - name: payment_transaction_count
+        data_tests: [not_null]
+      - name: eligible_claim_count
+        data_tests: [not_null]
+      - name: claim_transaction_match_rate
+        data_tests: [not_null]
