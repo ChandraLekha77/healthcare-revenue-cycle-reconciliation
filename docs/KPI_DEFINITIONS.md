@@ -40,7 +40,8 @@ are approved.
 | Grain | Encounter, aggregated by reporting dimensions. |
 | Planned source | `int_encounter_claim_matching`, `fct_encounters`, `fct_claims`. |
 | Exclusions | Encounters explicitly documented as not billable, if such a source field becomes available. No current source field supports this exclusion. |
-| Limitation | Final matching keys and eligible population remain subject to relationship profiling. |
+| Matching rule | Claim `appointment_id` equals encounter `encounter_id`, with patient equality required as a guard. |
+| Limitation | The rule is supported for the pinned source snapshot and must be reprofiled for future source versions. |
 
 ### 3.2 Potentially unbilled encounter count
 
@@ -110,10 +111,28 @@ are approved.
 | Attribute | Definition |
 | --- | --- |
 | Business meaning | Diagnosis or procedure references that fail the applicable validation outcome. |
-| Count | Distinct source code occurrences with `validation_status = invalid`. |
+| Count | Source code occurrences proven invalid with a known code system and applicable reference version. |
 | Rate | Invalid code occurrences / code occurrences with a known system and applicable reference version. |
 | Planned source | `int_claim_code_validation`, `fct_code_mismatches`. |
 | Exclusions | `unknown_code_system`, `reference_version_unavailable`, and blank optional codes are reported separately, not counted invalid. |
+
+### 3.10 Reconciliation exception count
+
+| Attribute | Definition |
+| --- | --- |
+| Business meaning | Number of rows in the unified reconciliation review queue. |
+| Formula | Count of exception occurrences, with subtotals by exception type. |
+| Grain | Exception occurrence; a source entity may have more than one distinct reason. |
+| Source | `fct_reconciliation_exceptions`, summarized by `reconciliation_summary`. |
+| Limitation | Exception counts are review workload indicators, not proof of billing, coding, or clinical error. |
+
+### 3.11 Missing required-field count
+
+| Attribute | Definition |
+| --- | --- |
+| Business meaning | Missing values for fields required by the implemented identity, relationship, transaction classification, or service-date rules. |
+| Formula | Count of field-level exceptions in `fct_incomplete_records`. |
+| Exclusion | A field is not considered missing solely because it is absent from the selected source extract. |
 
 ## 4. Financial KPIs
 

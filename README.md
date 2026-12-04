@@ -296,3 +296,32 @@ The encounter rule uses appointment-to-encounter identifier equality with a
 patient guard. Claim transactions use only the direct claim identifier. Payment
 activity is never labelled fully paid without contractual and adjudication data.
 Complete rules and limitations are in `docs/RECONCILIATION_RULES.md`.
+
+## Days 13 and 14: detect and summarize reconciliation exceptions
+
+With PostgreSQL running and the upstream models built, execute the exception,
+summary, and consistency-test models:
+
+```powershell
+dbt build --select int_claim_code_validation fct_unbilled_encounters `
+    fct_duplicate_claims fct_code_mismatches fct_incomplete_records `
+    fct_reconciliation_exceptions reconciliation_summary data_quality_summary `
+    reconciliation_summary_consistency data_quality_summary_consistency `
+    --project-dir dbt --profiles-dir dbt
+```
+
+Inspect the resulting summary rows:
+
+```powershell
+docker compose exec postgres psql -U $env:POSTGRES_USER `
+    -d $env:POSTGRES_DB -c "SELECT * FROM analytics.reconciliation_summary ORDER BY metric_category, metric_name;"
+
+docker compose exec postgres psql -U $env:POSTGRES_USER `
+    -d $env:POSTGRES_DB -c "SELECT * FROM analytics.data_quality_summary ORDER BY metric_name;"
+```
+
+The code model never labels an unmatched reference value invalid unless the
+source code system and applicable reference version are known. The current
+extract lacks that code-system declaration, so unknown-system and unavailable-
+reference outcomes remain explicit review categories. Detailed definitions and
+limitations are in `docs/RECONCILIATION_RULES.md`.

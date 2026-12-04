@@ -68,3 +68,26 @@ models:
         data_tests: [not_null]
       - name: claim_transaction_match_rate
         data_tests: [not_null]
+
+  - name: int_claim_code_validation
+    description: >-
+      Code-occurrence validation at claim diagnosis and claim-transaction
+      procedure grain. Unmatched codes remain unknown when the source code
+      system or applicable reference version cannot be established.
+    columns:
+      - name: validation_id
+        data_tests: [not_null, unique]
+      - name: record_id
+        data_tests: [not_null]
+      - name: validation_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - incomplete_required_code
+                  - blank_optional
+                  - unknown_code_system
+                  - reference_date_unavailable
+                  - reference_version_unavailable
+                  - reference_match_unconfirmed_system

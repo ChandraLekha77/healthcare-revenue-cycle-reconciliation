@@ -141,3 +141,72 @@ results, not a substitute for a successful dbt build.
 - Multiple transactions are reported, not collapsed into a single payment.
 - No claim is classified as fully paid, denied, underpaid, or financially
   reconciled by these matching models.
+
+## 4. Reconciliation exception rules
+
+### 4.1 Potentially unbilled care
+
+`fct_unbilled_encounters` contains encounters classified `unmatched` by the
+approved encounter-to-claim rule in section 2. Each row is a review candidate,
+not proof that the encounter should have generated a bill.
+
+### 4.2 Duplicate claims
+
+The only approved deterministic duplicate rule is a repeated source claim
+identifier. `fct_duplicate_claims` reports the retained staged claim and its
+source occurrence count when `claim_id` appears more than once. Claims linked
+to the same encounter, patient, date, provider, or amount are not automatically
+duplicates. The current source profile found no repeated claim identifiers;
+database execution must confirm that result.
+
+### 4.3 Diagnosis and procedure code validation
+
+Claim diagnosis positions are compared with the selected CMS ICD-10-CM
+reference. Claim-transaction procedure codes are compared with the union of
+selected CMS HCPCS and MPFS procedure identifiers. Codes are normalized only
+for comparison by trimming, uppercasing, and removing ICD punctuation; source
+values remain available.
+
+The Synthea extracts do not declare the code system for these fields, and the
+selected CMS references are 2026/2027 releases while source service dates are
+historical. Consequently, a populated code that does not match a selected
+reference is `unknown_code_system`, not `invalid`. A code is invalid only when
+its system and an applicable effective reference version are known and it still
+does not match. No such supported invalid classification is available from the
+current extracts.
+
+Blank optional diagnosis positions are not exceptions. A blank procedure code
+on a transaction is `incomplete_required_code`. Missing reference dates or
+versions are reported separately and never silently converted to invalid.
+
+### 4.4 Incomplete records
+
+`fct_incomplete_records` flags only fields required by implemented identifiers,
+relationships, or service dating: entity and patient identifiers, encounter or
+claim links, transaction type, procedure code, and applicable service dates.
+Fields absent from the selected extract are not treated as errors merely because
+another source version might contain them.
+
+`fct_reconciliation_exceptions` unions these categories into one review queue
+with exception type, entity, primary and related identifiers, source code where
+applicable, reason code, and reason detail.
+
+## 5. Reconciliation summary and data quality metrics
+
+`reconciliation_summary` contains the two matching rates defined in sections 2
+and 3, the total unified exception count, and counts by exception type. Rate
+rows retain numerator and denominator; zero denominators produce a null rate.
+
+`data_quality_summary` reports:
+
+- missing documented required-field exceptions;
+- repeated claim identifier groups and participating source rows;
+- proven invalid reference-code occurrences;
+- occurrences whose code system is unknown; and
+- occurrences lacking an applicable reference version or usable service date.
+
+Singular dbt tests recalculate every summary metric from the detail models. A
+test returns rows when a summary value is missing, unexpected, or different
+from its underlying detail count. Metrics describe synthetic source quality and
+reconciliation coverage; they are not measures of real clinical or financial
+performance.

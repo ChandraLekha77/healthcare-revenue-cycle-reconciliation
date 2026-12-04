@@ -24,3 +24,55 @@ models:
           - accepted_values:
               arguments:
                 values: [potentially_unbilled_requires_review]
+
+  - name: fct_duplicate_claims
+    description: Repeated source claim identifiers requiring business review.
+    columns:
+      - name: exception_id
+        data_tests: [not_null, unique]
+      - name: claim_id
+        data_tests: [not_null, unique]
+
+  - name: fct_code_mismatches
+    description: >-
+      Code validation exceptions, including unknown systems and unavailable
+      reference versions; these categories are not automatically invalid codes.
+    columns:
+      - name: exception_id
+        data_tests: [not_null, unique]
+      - name: validation_status
+        data_tests: [not_null]
+
+  - name: fct_incomplete_records
+    description: Missing documented required fields at source entity grain.
+    columns:
+      - name: exception_id
+        data_tests: [not_null, unique]
+      - name: reason_code
+        data_tests: [not_null]
+
+  - name: fct_reconciliation_exceptions
+    description: Unified review queue across all implemented exception models.
+    columns:
+      - name: exception_id
+        data_tests: [not_null, unique]
+      - name: exception_type
+        data_tests: [not_null]
+      - name: reason_code
+        data_tests: [not_null]
+
+  - name: reconciliation_summary
+    description: Matching rates and detail-model exception counts.
+    columns:
+      - name: metric_name
+        data_tests: [not_null, unique]
+      - name: metric_value
+        data_tests: [not_null]
+
+  - name: data_quality_summary
+    description: Data-quality metrics reconciled to their underlying detail models.
+    columns:
+      - name: metric_name
+        data_tests: [not_null, unique]
+      - name: metric_value
+        data_tests: [not_null]
