@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: fct_financial_transactions
+    description: >-
+      Transaction-grain financial classification with source components and a
+      documented claim-balance sign convention. Unsupported adjustment and
+      write-off classifications remain null rather than inferred.
+    columns:
+      - name: transaction_id
+        data_tests: [not_null, unique]
+      - name: claim_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_claims')
+                field: claim_id
+      - name: transaction_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [charge, payment, transfer_in, transfer_out, other_unclassified]
+      - name: signed_financial_effect_amount
+        data_tests: [not_null]
+
+  - name: fct_accounts_receivable
+    description: >-
+      Claim-grain calculated outstanding balance and reconciliation against
+      source claim outstanding components using a disclosed 0.01 tolerance.
+    columns:
+      - name: claim_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_claims')
+                field: claim_id
+      - name: calculated_outstanding_balance
+        data_tests: [not_null]
+      - name: balance_reconciliation_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - source_balance_unavailable
+                  - unsupported_adjustment_activity_review
+                  - unclassified_transaction_type_review
+                  - negative_calculated_balance_review
+                  - reconciled_within_tolerance
+                  - balance_mismatch_review

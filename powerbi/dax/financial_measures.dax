@@ -1,0 +1,23 @@
+Gross Charges = SUM ( fct_accounts_receivable[gross_charge_amount] )
+
+Payments = SUM ( fct_accounts_receivable[payment_amount] )
+
+Transfer In = SUM ( fct_accounts_receivable[transfer_in_amount] )
+
+Transfer Out = SUM ( fct_accounts_receivable[transfer_out_amount] )
+
+Calculated Outstanding Balance =
+SUM ( fct_accounts_receivable[calculated_outstanding_balance] )
+
+Source Claim Outstanding Balance =
+SUM ( fct_accounts_receivable[source_claim_outstanding_balance] )
+
+Balance Reconciliation Difference =
+SUM ( fct_accounts_receivable[balance_reconciliation_difference] )
+
+Claims Requiring Balance Review =
+CALCULATE (
+    DISTINCTCOUNT ( fct_accounts_receivable[claim_id] ),
+    fct_accounts_receivable[balance_reconciliation_status]
+        <> "reconciled_within_tolerance"
+)

@@ -7,8 +7,8 @@ healthcare data and public CMS references, validating them, loading PostgreSQL,
 transforming data with dbt, reconciling revenue-cycle records, and serving
 documented analytical outputs.
 
-This is the initial logical architecture. Components beyond Day 5 remain planned
-until their implementation and tests are completed.
+This architecture reflects the implemented Phase 1 reconciliation platform and
+the initial Phase 2 financial transaction and claim-balance models.
 
 ## 2. Logical architecture
 
@@ -89,13 +89,13 @@ flowchart LR
 | CMS acquisition | Download pinned ICD-10-CM, HCPCS, and MPFS archives; validate checksum, CRC, members, and effective version. | Implemented and tested. |
 | Raw filesystem | Retain byte-preserved source data and tracked inventories. | Implemented for selected sources. |
 | PostgreSQL | Provide isolated `raw`, `staging`, and `analytics` schemas with environment-driven connectivity. | Implemented and connectivity-tested. |
-| Raw database layer | Store source-aligned records with load metadata and minimal interpretation. | Planned. |
-| dbt staging | Standardize names, types, dates, numeric values, null handling, and source metadata. | Planned. |
-| dbt intermediate | Resolve identifier-based relationships and effective-date code validation. | Planned. |
-| dbt core | Publish conformed dimensions and encounter, claim, and transaction facts. | Planned. |
-| Reconciliation and finance | Publish exceptions, A/R, aging, denials, underpayment candidates, and leakage categories under approved rules. | Planned. |
+| Raw database layer | Store source-aligned records with load metadata and minimal interpretation. | Implemented for selected Synthea and CMS sources. |
+| dbt staging | Standardize names, types, dates, numeric values, null handling, and source metadata. | Implemented for selected Synthea sources. |
+| dbt intermediate | Resolve identifier relationships and reference-code validation outcomes. | Implemented for encounter, claim, transaction, and selected code relationships. |
+| dbt core | Publish conformed dimensions and encounter, claim, and transaction facts. | Implemented and tested. |
+| Reconciliation and finance | Publish reconciliation exceptions, summaries, financial transactions, and claim balances under documented rules. | Phase 1 and initial Phase 2 models implemented; aging, denials, underpayments, and leakage remain future scope. |
 | Airflow | Schedule acquisition, load, dbt, validation, and publication dependencies. | Planned. |
-| Power BI | Present KPIs and drill-through exception detail from analytics models. | Planned. |
+| Power BI | Present KPIs and drill-through exception detail from analytics models. | Phase 1 schema, DAX, page specification, and SQL validation queries implemented; PBIX requires a functional local Power BI/PostgreSQL session. |
 | Jupyter | Profile source structures and support controlled exploratory analysis. | Initial CMS exploration implemented. |
 
 ## 4. Data-layer principles

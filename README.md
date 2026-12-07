@@ -5,6 +5,51 @@ healthcare encounters, claims, and payments with supporting public reference
 data. Synthea financial fields are synthetic and must not be interpreted as
 actual hospital financial performance.
 
+## Project overview and architecture
+
+The pipeline preserves versioned Synthea and CMS files, validates and ingests
+them into PostgreSQL, standardizes them with dbt, and publishes tested analytical
+models for reconciliation, data quality, and financial review.
+
+```text
+Synthea CSV + CMS references
+          |
+Python acquisition, validation, and raw ingestion
+          |
+PostgreSQL: raw -> staging -> analytics
+          |
+dbt: staging -> intermediate -> core -> reconciliation/finance
+          |
+Power BI Phase 1 claims reconciliation and data quality pages
+```
+
+Configuration and credentials come from environment variables. Raw sources are
+preserved unchanged, matching uses supported identifiers rather than amount
+equality, and unsupported contractual or coding conclusions remain explicit
+unknowns. See `docs/architecture/system_architecture.md` for the detailed design.
+
+## Local setup
+
+1. Install Docker Desktop, Python 3.11 or later, and Power BI Desktop for the
+   reporting step.
+2. Copy `.env.example` to the ignored `.env` and set local PostgreSQL values.
+3. Install dependencies with `python -m pip install -r requirements.txt`.
+4. Start PostgreSQL with `docker compose up -d postgres`.
+5. Acquire and load sources using the documented Day 3, Day 4, Day 6, and Day 7
+   commands below.
+6. Build the dbt project with
+   `dbt build --project-dir dbt --profiles-dir dbt`.
+
+## Phase 1 scope
+
+Phase 1 covers source acquisition, raw ingestion, staging and core models,
+encounter-to-claim and claim-to-transaction matching, unbilled and duplicate
+review queues, code-reference validation, reconciliation summaries, data-quality
+metrics, and the initial Power BI report specification. It does not claim real
+hospital performance, adjudication correctness, payer contract compliance, or
+validity for codes whose source system and applicable reference version are not
+known.
+
 ## Day 2: local PostgreSQL
 
 ### Prerequisites
@@ -325,3 +370,37 @@ source code system and applicable reference version are known. The current
 extract lacks that code-system declaration, so unknown-system and unavailable-
 reference outcomes remain explicit review categories. Detailed definitions and
 limitations are in `docs/RECONCILIATION_RULES.md`.
+
+## Day 15: build and validate the Phase 1 Power BI report
+
+Build all Phase 1 analytical models, then run the SQL totals used to validate
+Power BI:
+
+```powershell
+dbt build --select reconciliation --project-dir dbt --profiles-dir dbt
+
+Get-Content sql/validation/powerbi_phase1_validation.sql -Raw |
+    docker compose exec -T postgres psql -U $env:POSTGRES_USER `
+        -d $env:POSTGRES_DB -f -
+```
+
+Connect Power BI Desktop to the PostgreSQL `analytics` schema and follow
+`powerbi/README.md` for required tables, pages, measures, filters, and total
+validation. Save the PBIX and capture screenshots only after refresh and SQL
+reconciliation succeed.
+
+## Day 16: build financial transactions and claim balances
+
+Build the transaction-grain financial classification, claim-grain balance model,
+and their tests:
+
+```powershell
+dbt build --select fct_financial_transactions fct_accounts_receivable `
+    financial_reconciliation_tests --project-dir dbt --profiles-dir dbt
+```
+
+The calculated balance uses charges as positive, payments as negative,
+transfer-in as positive, and transfer-out as negative. The selected source does
+not support contractual-adjustment, other-adjustment, or write-off categories;
+they are not inferred. Rules, tolerance, exception statuses, and source-profile
+limitations are documented in `docs/FINANCIAL_LOGIC.md`.

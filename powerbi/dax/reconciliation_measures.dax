@@ -1,0 +1,31 @@
+Encounter to Claim Match Rate =
+CALCULATE (
+    MAX ( reconciliation_summary[metric_value] ),
+    reconciliation_summary[metric_name] = "encounter_to_claim_match_rate"
+)
+
+Claim to Transaction Match Rate =
+CALCULATE (
+    MAX ( reconciliation_summary[metric_value] ),
+    reconciliation_summary[metric_name] = "claim_to_transaction_match_rate"
+)
+
+Total Reconciliation Exceptions =
+CALCULATE (
+    MAX ( reconciliation_summary[metric_value] ),
+    reconciliation_summary[metric_name] = "total_exception_count"
+)
+
+Potentially Unbilled Encounters = COUNTROWS ( fct_unbilled_encounters )
+
+Duplicate Claim Identifiers = COUNTROWS ( fct_duplicate_claims )
+
+Code Validation Exceptions = COUNTROWS ( fct_code_mismatches )
+
+Incomplete Record Exceptions = COUNTROWS ( fct_incomplete_records )
+
+Unknown Code System Occurrences =
+CALCULATE (
+    MAX ( data_quality_summary[metric_value] ),
+    data_quality_summary[metric_name] = "unknown_code_system_count"
+)
