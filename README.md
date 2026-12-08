@@ -404,3 +404,21 @@ transfer-in as positive, and transfer-out as negative. The selected source does
 not support contractual-adjustment, other-adjustment, or write-off categories;
 they are not inferred. Rules, tolerance, exception statuses, and source-profile
 limitations are documented in `docs/FINANCIAL_LOGIC.md`.
+
+## Day 17: build documented financial KPIs
+
+Build the A/R aging, financial KPI, payer-mix, and consistency-test models:
+
+```powershell
+dbt build --select fct_ar_aging mart_financial_kpis mart_payer_mix `
+    financial_kpi_consistency --project-dir dbt --profiles-dir dbt
+```
+
+`mart_financial_kpis` exposes each value with its numerator, denominator,
+availability status, unit, and data-driven as-of date. Gross charges, observed
+payments, a noncontractual gross collection rate, and positive-balance-weighted
+days in A/R are calculated where inputs exist. Standard net collection, denial,
+and write-off rates remain null when their required source fields are absent.
+Payer mix uses claim-primary-insurance-attributed payments and retains unmatched
+identifiers as an explicit category. Full formulas and limitations are in
+`docs/FINANCIAL_LOGIC.md`.

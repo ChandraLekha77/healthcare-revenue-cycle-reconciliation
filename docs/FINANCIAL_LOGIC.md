@@ -71,3 +71,129 @@ The pinned file profile produced 104,611 claims at zero calculated balance and
 13,278 negative calculated balances, while source claim outstanding components
 sum to zero. These are file-profile results; PostgreSQL/dbt execution must
 independently confirm them.
+
+## 6. Financial KPI model contract
+
+`mart_financial_kpis` stores one row per KPI with `metric_value`, explicit
+`numerator` and `denominator`, `metric_unit`, `availability_status`, the
+data-driven reporting as-of date, and a concise formula description. An
+unsupported KPI remains present with a null value and an explanatory status;
+missing prerequisites are never defaulted to zero.
+
+### 6.1 Gross charges
+
+```text
+gross charges = sum(CHARGE transaction AMOUNT)
+```
+
+The calculation includes transactions classified `CHARGE` and excludes payment,
+transfer, and unclassified transaction types. It preserves the synthetic source
+amount and does not convert charges to expected reimbursement or revenue.
+
+### 6.2 Observed net collections
+
+```text
+observed net collections = sum(PAYMENT transaction PAYMENTS component)
+```
+
+The selected snapshot has no supported refund, recoupment, reversal, deposit,
+or cash-posting classification. Consequently, this measure represents observed
+synthetic payment components only. A future unclassified transaction type makes
+the availability status partial until reviewed.
+
+### 6.3 Collection rates
+
+The source supports this noncontractual comparison:
+
+```text
+gross collection rate = observed net collections / gross charges
+```
+
+The numerator is observed payment components and the denominator is source
+charges. A zero denominator produces null, not zero. This comparison is not the
+standard net collection rate.
+
+The standard requested metric is defined as:
+
+```text
+net collection rate =
+    observed net collections
+    / (gross charges - contractual adjustments)
+```
+
+Its numerator is available, but the denominator is not: the extract contains no
+supported contractual-adjustment classification. `net_collection_rate` is
+therefore null with status `unavailable_missing_contractual_adjustments`.
+Neither the unclassified adjustment component nor CMS MPFS values substitute
+for contractual adjustments.
+
+## 7. Days in accounts receivable
+
+The model uses a positive-balance-weighted age methodology rather than an
+annualized revenue proxy:
+
+```text
+claim age = reporting as-of date - claim service date
+
+days in A/R =
+    sum(positive calculated balance * claim age)
+    / sum(positive calculated balance with a usable service date)
+```
+
+The reporting as-of date is the maximum supported date across claim service and
+last transaction dates in the analytical dataset. This avoids aging a pinned
+historical snapshot to the current wall-clock date. Only calculated balances
+greater than `0.01` are open A/R. Zero and negative balances remain in
+`fct_ar_aging` as `not_open_ar`; missing service dates are `unknown_age` and are
+excluded from both numerator and denominator. If no positive dated A/R exists,
+the KPI is null with status `unavailable_no_positive_aged_ar`.
+
+This is a portfolio weighted average age, not the alternative finance formula
+of ending A/R divided by average daily net patient-service revenue. Net revenue
+is unavailable because contractual adjustments are unsupported.
+
+## 8. Denial and write-off rates
+
+No source-supported denial indicator, denial reason, denied amount, or final
+adjudication population is present. No write-off transaction type, reason, or
+approved write-off amount is present. Accordingly:
+
+```text
+denial rate = unavailable
+write-off rate = unavailable
+```
+
+Both KPI rows have null numerators, denominators, and values with explicit
+availability statuses. Claim status strings, zero balances, negative calculated
+balances, and unclassified adjustments are not treated as denials or write-offs.
+
+## 9. Payer mix
+
+`mart_payer_mix` uses a payment basis:
+
+```text
+payer payment amount =
+    sum(claim payment amount grouped by claim primary insurance identifier)
+
+payer mix rate = payer payment amount / total payment amount
+```
+
+Payment transaction `PATIENTINSURANCEID` values do not map to the payer reference
+in the pinned snapshot, so they are not used as payer keys. Claim primary
+insurance identifiers are used instead and joined to `dim_payers`. The literal
+source identifier `0` and any future unmatched identifier remain
+`UNMAPPED_PRIMARY_INSURANCE_ID`; they are not silently interpreted as self-pay.
+
+This basis attributes all claim payments to the claim's primary insurance
+identifier. It cannot separate patient, primary, and secondary portions, and it
+does not prove which entity remitted a payment. Claims with zero payments remain
+in claim counts but contribute zero to payment mix. A zero total-payment
+denominator produces null payer-mix rates.
+
+## 10. KPI validation
+
+`financial_kpi_consistency` independently recalculates gross charges, observed
+net collections, and gross collection rate from claim balances; asserts that
+unsupported net collection, denial, and write-off values remain null; and checks
+that payer-mix rates sum to one when a nonzero denominator exists. Database
+execution remains required before publishing KPI results.

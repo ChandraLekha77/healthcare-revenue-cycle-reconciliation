@@ -52,3 +52,60 @@ models:
                   - negative_calculated_balance_review
                   - reconciled_within_tolerance
                   - balance_mismatch_review
+
+  - name: fct_ar_aging
+    description: >-
+      Claim-grain positive A/R aging from service date to a data-driven as-of
+      date. Zero and negative calculated balances are retained but are not open A/R.
+    columns:
+      - name: claim_id
+        data_tests: [not_null, unique]
+      - name: reporting_as_of_date
+        data_tests: [not_null]
+      - name: positive_outstanding_balance
+        data_tests: [not_null]
+      - name: ar_aging_bucket
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - not_open_ar
+                  - unknown_age
+                  - "0_30"
+                  - "31_60"
+                  - "61_90"
+                  - "91_120"
+                  - "121_plus"
+
+  - name: mart_financial_kpis
+    description: >-
+      One row per documented financial KPI, retaining its numerator,
+      denominator, unit, availability status, as-of date, and definition.
+    columns:
+      - name: metric_name
+        data_tests: [not_null, unique]
+      - name: metric_unit
+        data_tests: [not_null]
+      - name: availability_status
+        data_tests: [not_null]
+      - name: reporting_as_of_date
+        data_tests: [not_null]
+
+  - name: mart_payer_mix
+    description: >-
+      Payment-basis payer mix attributed through each claim's primary insurance
+      identifier. Unmatched identifiers remain an explicit unmapped category.
+    columns:
+      - name: payer_name
+        data_tests: [not_null]
+      - name: payment_amount
+        data_tests: [not_null]
+      - name: total_payment_amount
+        data_tests: [not_null]
+      - name: payer_mix_basis
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [claim_primary_insurance_payment_basis]
