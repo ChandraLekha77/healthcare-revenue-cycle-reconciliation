@@ -20,6 +20,11 @@ aged_claims as (
         calculated_outstanding_balance > 0.01 as is_open_ar,
         case
             when calculated_outstanding_balance > 0.01
+                then calculated_outstanding_balance
+            else 0::numeric
+        end as eligible_outstanding_balance,
+        case
+            when calculated_outstanding_balance > 0.01
              and service_at is not null
                 then reporting_as_of_date - service_at::date
         end as days_in_ar
@@ -34,7 +39,6 @@ select
         when days_in_ar <= 30 then '0_30'
         when days_in_ar <= 60 then '31_60'
         when days_in_ar <= 90 then '61_90'
-        when days_in_ar <= 120 then '91_120'
-        else '121_plus'
+        else '90_plus'
     end as ar_aging_bucket
 from aged_claims

@@ -422,3 +422,21 @@ and write-off rates remain null when their required source fields are absent.
 Payer mix uses claim-primary-insurance-attributed payments and retains unmatched
 identifiers as an explicit category. Full formulas and limitations are in
 `docs/FINANCIAL_LOGIC.md`.
+
+## Day 18: build accounts-receivable aging
+
+Build the claim-level aging model, payer/bucket aggregate, and reconciliation
+test:
+
+```powershell
+dbt build --select fct_ar_aging mart_ar_aging_by_payer `
+    ar_aging_reconciliation --project-dir dbt --profiles-dir dbt
+```
+
+Balances are aged from claim service date to the maximum supported service or
+transaction date in the dataset. Only calculated balances greater than `0.01`
+with a usable service date enter `0_30`, `31_60`, `61_90`, or `90_plus`.
+Zero and negative balances remain available at claim grain but contribute zero
+to eligible A/R. The aggregation uses the claim primary-insurance identifier,
+retains unmatched payer values explicitly, and is tested against the eligible
+claim-level balance population.

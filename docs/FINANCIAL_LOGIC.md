@@ -148,6 +148,42 @@ greater than `0.01` are open A/R. Zero and negative balances remain in
 excluded from both numerator and denominator. If no positive dated A/R exists,
 the KPI is null with status `unavailable_no_positive_aged_ar`.
 
+Claim service date is the aging anchor because it is consistently available at
+claim grain in the implemented analytical model. The extract does not provide a
+single approved statement date, first-bill date, or adjudication date that can
+be applied consistently across payer responsibility. Last transaction date is
+used only to establish the dataset as-of boundary, not to reset claim age.
+
+Eligible dated positive balances use these mutually exclusive buckets:
+
+| Bucket | Rule |
+| --- | --- |
+| `0_30` | 0 through 30 days, inclusive |
+| `31_60` | 31 through 60 days, inclusive |
+| `61_90` | 61 through 90 days, inclusive |
+| `90_plus` | More than 90 days |
+
+Future-dated service records would produce a negative age and require review;
+they are not expected in the pinned snapshot. Claim-level rows remain in
+`fct_ar_aging` even when excluded from the eligible population:
+
+- balances of `0.01` or less, including zero and negative balances, are
+  `not_open_ar` and contribute zero eligible outstanding balance;
+- positive balances with missing service dates are `unknown_age` and are not
+  assigned to a numeric bucket; and
+- balances greater than `0.01` with a service date contribute their full
+  calculated claim balance to exactly one aging bucket.
+
+`mart_ar_aging_by_payer` aggregates eligible balances by claim primary-insurance
+identifier and aging bucket. Payer attribution follows the same limitation as
+the payer-mix model: unmatched values, including source identifier `0`, remain
+`UNMAPPED_PRIMARY_INSURANCE_ID` and are not reclassified as self-pay.
+
+The `ar_aging_reconciliation` test independently compares aggregate bucket claim
+counts and balances with the eligible claim-level population. It also prevents
+duplicate payer/bucket groups. A zero eligible population must reconcile to zero;
+it is not evidence that the source is a complete accounting A/R subledger.
+
 This is a portfolio weighted average age, not the alternative finance formula
 of ending A/R divided by average daily net patient-service revenue. Net revenue
 is unavailable because contractual adjustments are unsupported.

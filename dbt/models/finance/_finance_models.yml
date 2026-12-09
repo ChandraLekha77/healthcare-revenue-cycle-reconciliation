@@ -64,6 +64,8 @@ models:
         data_tests: [not_null]
       - name: positive_outstanding_balance
         data_tests: [not_null]
+      - name: eligible_outstanding_balance
+        data_tests: [not_null]
       - name: ar_aging_bucket
         data_tests:
           - not_null
@@ -75,8 +77,35 @@ models:
                   - "0_30"
                   - "31_60"
                   - "61_90"
-                  - "91_120"
-                  - "121_plus"
+                  - "90_plus"
+
+  - name: mart_ar_aging_by_payer
+    description: >-
+      Eligible positive A/R aggregated by claim primary-insurance identifier
+      and the four approved aging buckets. Unmatched payer identifiers remain explicit.
+    columns:
+      - name: payer_name
+        data_tests: [not_null]
+      - name: reporting_as_of_date
+        data_tests: [not_null]
+      - name: ar_aging_bucket
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["0_30", "31_60", "61_90", "90_plus"]
+      - name: claim_count
+        data_tests: [not_null]
+      - name: outstanding_balance
+        data_tests: [not_null]
+      - name: total_eligible_outstanding_balance
+        data_tests: [not_null]
+      - name: payer_attribution_basis
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [claim_primary_insurance_outstanding_balance_basis]
 
   - name: mart_financial_kpis
     description: >-
