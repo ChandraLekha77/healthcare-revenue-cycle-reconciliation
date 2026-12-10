@@ -233,3 +233,96 @@ net collections, and gross collection rate from claim balances; asserts that
 unsupported net collection, denial, and write-off values remain null; and checks
 that payer-mix rates sum to one when a nonzero denominator exists. Database
 execution remains required before publishing KPI results.
+
+## 11. CMS MPFS comparison and potential payment variance
+
+### 11.1 Prepared reference
+
+`int_mpfs_fee_schedule` normalizes the MPFS procedure code and modifier, safely
+types total facility and non-facility RVUs and the conversion factor, and retains
+the status code, version, effective dates, and source lineage. It calculates:
+
+```text
+national non-facility reference = total non-facility RVU * conversion factor
+national facility reference = total facility RVU * conversion factor
+```
+
+These national values omit locality GPCI and other Medicare payment-policy
+adjustments. They are not payer contracts, negotiated allowed amounts, or proof
+of entitlement.
+
+### 11.2 Charge-line matching and eligibility
+
+`fct_underpayments` starts with source `CHARGE` transactions and attempts an
+exact normalized procedure-code and modifier match. A valid comparison requires:
+
+- one unambiguous modifier context;
+- an MPFS code/modifier reference row effective on the service date;
+- MPFS status `A`, positive units, and an explicit facility setting;
+- a payment linked to the same claim and charge identifier; and
+- an applicable locality adjustment.
+
+The pinned snapshot supports no final comparisons. Its 218,721 charge rows use
+410 distinct codes with zero intersections against selected MPFS codes; service
+dates end in 2021 while the reference is effective in Q4 2026; charge and payment
+rows have no shared charge identifiers; place-of-service values do not identify
+facility setting; and locality is absent.
+
+Every charge remains in the model with a precedence-based status. Candidate
+national reference fields are context only. Expected, actual, and variance
+amounts remain null unless every requirement is satisfied. No current row is
+labelled an underpayment. A future eligible variance would remain a potential
+payment variance requiring review, not a contractual underpayment conclusion.
+
+## 12. Financial reconciliation and revenue leakage
+
+### 12.1 Supported accounting equation
+
+`fct_claim_reconciliation` validates one consistent transaction population:
+
+```text
+supported equation balance =
+    gross charges
+  - payments
+  + transfer-in amounts
+  - transfer-out amounts
+```
+
+The supported equation difference must be zero. Unclassified adjustment
+components are exposed but excluded because their sign and business meaning are
+unsupported. The model separately compares the result with source outstanding
+fields. Positive balances above `0.01` are unpaid when no payment exists and
+partially paid when payment activity exists; neither label proves contractual
+liability or final adjudication.
+
+### 12.2 Leakage categories and precedence
+
+`fct_revenue_leakage` contains only amount-bearing, non-overlapping candidates:
+
+1. An unmatched encounter uses nonnegative synthetic `total_claim_cost` as its
+   potential-unbilled reference amount.
+2. A claim with a positive supported balance uses that amount once, classified
+   as unpaid or partially paid.
+
+MPFS variances are excluded from leakage totals so they cannot overlap claim
+balances or be mistaken for contractual amounts. Duplicate and code-quality
+exceptions remain count-based because no defensible incremental amount exists.
+Each encounter or claim can contribute at most one leakage row.
+
+These are synthetic amounts at risk, not realized or recoverable revenue. The
+pinned snapshot has no unmatched encounters and no positive claim balances, so
+no leakage rows are expected.
+
+### 12.3 Denial and write-off exclusions
+
+The source does not support denial reason, denial amount, final adjudication,
+contractual adjustment, or write-off activity. Claim statuses, missing payments,
+zero or negative balances, and MPFS differences are not substituted. Denial and
+write-off amount analyses remain unavailable instead of producing invented data.
+
+### 12.4 Controls
+
+`financial_reconciliation_tests` validates signs, the supported accounting
+equation, source-balance differences, ineligible fee comparisons, and
+nonnegative leakage amounts. `revenue_leakage_no_double_count` prevents the same
+entity from contributing more than one leakage row.

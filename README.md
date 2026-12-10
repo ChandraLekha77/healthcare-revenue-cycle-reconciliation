@@ -440,3 +440,27 @@ Zero and negative balances remain available at claim grain but contribute zero
 to eligible A/R. The aggregation uses the claim primary-insurance identifier,
 retains unmatched payer values explicitly, and is tested against the eligible
 claim-level balance population.
+
+## Days 19 and 20: compare MPFS references and reconcile leakage
+
+Build the prepared MPFS reference, charge-line comparison, claim reconciliation,
+revenue-leakage, and control models:
+
+```powershell
+dbt build --select int_mpfs_fee_schedule fct_underpayments `
+    fct_claim_reconciliation fct_revenue_leakage `
+    financial_reconciliation_tests revenue_leakage_no_double_count `
+    --project-dir dbt --profiles-dir dbt
+```
+
+The MPFS model emits a variance only when code, modifier, date, units, facility
+setting, charge-linked payment, and locality are comparable. The current source
+supports no valid comparisons, so expected payment and contractual underpayment
+amounts are not fabricated.
+
+Financial reconciliation uses charges minus payments plus transfer-in minus
+transfer-out. Revenue leakage includes only non-overlapping, amount-bearing
+unmatched encounters and positive unpaid or partially-paid claim balances.
+Denial, write-off, MPFS variance, duplicate, and code-quality amounts are
+excluded where no defensible source amount exists. Full rules are documented in
+`docs/FINANCIAL_LOGIC.md`.

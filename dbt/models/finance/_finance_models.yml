@@ -138,3 +138,61 @@ models:
           - accepted_values:
               arguments:
                 values: [claim_primary_insurance_payment_basis]
+
+  - name: fct_underpayments
+    description: >-
+      Charge-line MPFS comparison-readiness model. It preserves candidate
+      national reference inputs but emits expected, actual, and variance
+      amounts only when every comparability requirement is supported.
+    columns:
+      - name: comparison_id
+        data_tests: [not_null, unique]
+      - name: transaction_id
+        data_tests: [not_null, unique]
+      - name: comparison_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - procedure_code_unavailable
+                  - multiple_modifier_context_unsupported
+                  - mpfs_code_modifier_unmatched
+                  - service_date_unavailable
+                  - reference_date_not_applicable
+                  - reference_status_not_active
+                  - units_not_comparable
+                  - service_setting_unavailable
+                  - charge_payment_link_unavailable
+                  - locality_adjustment_unavailable
+                  - comparison_eligible
+      - name: potential_payment_variance
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [false]
+
+  - name: fct_revenue_leakage
+    description: >-
+      Non-overlapping amount-bearing review candidates for unmatched encounters
+      and positive unpaid or partially-paid claim balances. Amounts are
+      synthetic indicators, not realized revenue loss.
+    columns:
+      - name: leakage_id
+        data_tests: [not_null, unique]
+      - name: leakage_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - potential_unbilled_encounter
+                  - unpaid_claim_balance
+                  - partially_paid_claim_balance
+      - name: entity_id
+        data_tests: [not_null]
+      - name: revenue_leakage_amount
+        data_tests: [not_null]
+      - name: amount_basis
+        data_tests: [not_null]

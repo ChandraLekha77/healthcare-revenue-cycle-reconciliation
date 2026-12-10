@@ -76,3 +76,25 @@ models:
         data_tests: [not_null, unique]
       - name: metric_value
         data_tests: [not_null]
+
+  - name: fct_claim_reconciliation
+    description: >-
+      Claim-grain supported accounting equation, source-balance comparison,
+      and unpaid or partially-paid positive-balance review classification.
+    columns:
+      - name: claim_id
+        data_tests: [not_null, unique]
+      - name: supported_equation_difference
+        data_tests: [not_null]
+      - name: payment_balance_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - unpaid_positive_balance
+                  - partially_paid_positive_balance
+                  - negative_balance_review
+                  - no_positive_balance
+      - name: eligible_positive_balance
+        data_tests: [not_null]

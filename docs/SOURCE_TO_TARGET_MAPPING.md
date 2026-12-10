@@ -22,7 +22,7 @@ This document maps every selected source field to its intended analytical target
 | Synthea CSV | `raw.synthea_<dataset>` | Existing `stg_*.sql` models | Core, reconciliation, and finance models |
 | CMS ICD-10-CM | `raw.cms_icd10cm_fy2027` | Planned `staging.stg_cms_icd10cm` | `int_claim_code_validation` |
 | CMS HCPCS Level II | `raw.cms_hcpcs_2026_q4` | Planned `staging.stg_cms_hcpcs` | `int_claim_code_validation`, procedure reference |
-| CMS MPFS RVU26D | `raw.cms_mpfs_rvu26d` | Planned `staging.stg_cms_mpfs` | Procedure reference and explicitly approved Medicare analyses only |
+| CMS MPFS RVU26D | `raw.cms_mpfs_rvu26d` | `analytics.int_mpfs_fee_schedule` | Normalized RVU and national unadjusted reference inputs for explicitly controlled Medicare comparisons only |
 
 ## 4. Synthea source mappings
 

@@ -91,3 +91,20 @@ models:
                   - reference_date_unavailable
                   - reference_version_unavailable
                   - reference_match_unconfirmed_system
+
+  - name: int_mpfs_fee_schedule
+    description: >-
+      Normalized 2026 MPFS non-QPP reference rows with numeric RVUs,
+      conversion factor, national unadjusted reference amounts, version, and
+      effective dates. Values are not contractual allowed amounts.
+    columns:
+      - name: fee_schedule_reference_id
+        data_tests: [not_null, unique]
+      - name: procedure_code
+        data_tests: [not_null]
+      - name: reference_version
+        data_tests: [not_null]
+      - name: reference_effective_start
+        data_tests: [not_null]
+      - name: reference_effective_end
+        data_tests: [not_null]
