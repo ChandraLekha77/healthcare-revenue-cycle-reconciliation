@@ -464,3 +464,27 @@ unmatched encounters and positive unpaid or partially-paid claim balances.
 Denial, write-off, MPFS variance, duplicate, and code-quality amounts are
 excluded where no defensible source amount exists. Full rules are documented in
 `docs/FINANCIAL_LOGIC.md`.
+
+## Day 21: build the Executive Summary dashboard
+
+Build the portfolio KPIs and monthly payer trend model:
+
+```powershell
+dbt build --select mart_financial_kpis mart_executive_financial_trends `
+    executive_financial_trend_consistency `
+    --project-dir dbt --profiles-dir dbt
+```
+
+Validate the Power BI cards and unfiltered trend totals with:
+
+```powershell
+Get-Content sql/validation/powerbi_executive_summary_validation.sql -Raw |
+    docker compose exec -T postgres psql -U $env:POSTGRES_USER `
+        -d $env:POSTGRES_DB -f -
+```
+
+Follow `powerbi/README.md` for the Executive Summary layout, measures, trend
+visuals, slicers, interaction behavior, unavailable-value display rules, and
+SQL reconciliation procedure. Net collection rate and days in A/R must remain
+blank with their availability statuses when required inputs are absent; they
+must not be displayed as zero.

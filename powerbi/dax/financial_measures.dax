@@ -21,3 +21,50 @@ CALCULATE (
     fct_accounts_receivable[balance_reconciliation_status]
         <> "reconciled_within_tolerance"
 )
+
+Executive Gross Charges =
+CALCULATE (
+    MAX ( mart_financial_kpis[metric_value] ),
+    mart_financial_kpis[metric_name] = "gross_charges"
+)
+
+Executive Net Collections =
+CALCULATE (
+    MAX ( mart_financial_kpis[metric_value] ),
+    mart_financial_kpis[metric_name] = "observed_net_collections"
+)
+
+Executive Net Collection Rate =
+CALCULATE (
+    MAX ( mart_financial_kpis[metric_value] ),
+    mart_financial_kpis[metric_name] = "net_collection_rate"
+)
+
+Executive Net Collection Rate Status =
+CALCULATE (
+    MAX ( mart_financial_kpis[availability_status] ),
+    mart_financial_kpis[metric_name] = "net_collection_rate"
+)
+
+Executive Days In AR =
+CALCULATE (
+    MAX ( mart_financial_kpis[metric_value] ),
+    mart_financial_kpis[metric_name] = "days_in_accounts_receivable"
+)
+
+Executive Days In AR Status =
+CALCULATE (
+    MAX ( mart_financial_kpis[availability_status] ),
+    mart_financial_kpis[metric_name] = "days_in_accounts_receivable"
+)
+
+Executive Data As Of = MAX ( mart_financial_kpis[reporting_as_of_date] )
+
+Trend Gross Charges =
+SUM ( mart_executive_financial_trends[gross_charge_amount] )
+
+Trend Net Collections =
+SUM ( mart_executive_financial_trends[observed_net_collections] )
+
+Trend Gross Collection Rate =
+DIVIDE ( [Trend Net Collections], [Trend Gross Charges] )

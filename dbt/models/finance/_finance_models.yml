@@ -196,3 +196,31 @@ models:
         data_tests: [not_null]
       - name: amount_basis
         data_tests: [not_null]
+
+  - name: mart_executive_financial_trends
+    description: >-
+      Monthly gross-charge and observed-collection trends attributed through
+      claim primary insurance for the Power BI Executive Summary page.
+    columns:
+      - name: payer_name
+        data_tests: [not_null]
+      - name: gross_charge_amount
+        data_tests: [not_null]
+      - name: observed_net_collections
+        data_tests: [not_null]
+      - name: latest_reporting_month
+        data_tests: [not_null]
+      - name: is_latest_36_months
+        data_tests: [not_null]
+      - name: net_collection_rate_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [unavailable_missing_contractual_adjustments]
+      - name: trend_attribution_basis
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [transaction_month_claim_primary_insurance_basis]
