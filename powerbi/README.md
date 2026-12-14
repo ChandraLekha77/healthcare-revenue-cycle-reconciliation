@@ -21,6 +21,7 @@ Import these `analytics` models:
 - `fct_incomplete_records`
 - `mart_financial_kpis`
 - `mart_executive_financial_trends`
+- `mart_payer_performance`
 
 ## Claims Reconciliation page
 
@@ -88,6 +89,55 @@ Executive Summary                                   Data As Of
 Use the measures in `dax/financial_measures.dax`. The synthetic-data disclaimer
 must remain visible on the page.
 
+## Payer Performance page
+
+Create a page named `Payer Performance` using only
+`mart_payer_performance` for its payer-level visuals. Add a single-select or
+multi-select slicer for `payer_name`; retain `payer_basis_id` in detail tables so
+identically named or unmapped payer values remain distinguishable.
+
+Use these visuals:
+
+| Visual | Field or measure | Display rule |
+| --- | --- | --- |
+| Payments card | `Payer Payments` | Currency; observed synthetic payment components |
+| Outstanding balance card | `Payer Outstanding Balance` | Currency; eligible positive calculated A/R only |
+| Payment speed card | `Payer Average Payment Days` | Days; blank when no supported interval exists |
+| Payer mix card | `Payer Mix Rate` | Percentage of portfolio payments |
+| Payment comparison | `payer_name`, `Payer Payments` | Sorted descending bar chart |
+| Outstanding comparison | `payer_name`, `Payer Outstanding Balance` | Sorted descending bar chart |
+| Payment-speed comparison | `payer_name`, `Payer Average Payment Days` | Exclude blank measures; show status in tooltip |
+| Payer mix | `payer_name`, `Payer Mix Rate` | Bar chart; payment basis stated in subtitle |
+
+Add a detail matrix containing payer name, payer ID, payments, payer mix,
+outstanding balance, open A/R claims, average payment days, payment-speed status,
+potential variance amount/status, denied amount/status, and data-as-of date.
+Unavailable fee-schedule variance and denial values must remain blank. Show their
+status text in the matrix or adjacent status cards; never replace missing source
+support with zero. A future fee-schedule variance is a review indicator and must
+not be labelled a contractual underpayment.
+
+Payment speed is the unweighted mean calendar days from claim service date to
+the first positive observed payment transaction. Claims with missing dates or a
+payment before service are excluded, and the status discloses partial coverage.
+The payer filter must affect every visual on this page. `Payer Mix Rate` removes
+only payer filters from its denominator so the selected payer remains comparable
+with the complete portfolio payment total.
+
+Recommended layout:
+
+```text
+Payer Performance                                      [Payer slicer]
+[Payments] [Outstanding A/R] [Avg Payment Days] [Payer Mix]
+[Payments by payer                  ] [Outstanding A/R by payer]
+[Payment speed by payer             ] [Payment-basis payer mix ]
+[Payer detail and availability-status matrix                      ]
+```
+
+Keep a visible statement that all financial values are synthetic and payer
+attribution uses the claim primary-insurance identifier rather than proof of the
+actual remitting entity.
+
 ## Validation
 
 Run `sql/validation/powerbi_phase1_validation.sql` against PostgreSQL and compare
@@ -99,6 +149,13 @@ For the Executive Summary page, also run
 rows match the cards, including null values and availability statuses. Confirm
 trend totals equal the source transaction totals before applying slicers, then
 spot-check at least one month and payer combination.
+
+For the Payer Performance page, run
+`sql/validation/powerbi_payer_performance_validation.sql`. With all Power BI
+filters cleared, reconcile portfolio payments and eligible positive A/R to the
+first two SQL result sets. Then compare every payer row with the third result set
+and repeat for at least one payer selection. The fourth query must return zero
+rows; any returned row means an unsupported value was displayed as available.
 
 The tracked PBIX must be saved only after both pages refresh successfully and
 totals reconcile. Screenshots must be captured only after that validation; an

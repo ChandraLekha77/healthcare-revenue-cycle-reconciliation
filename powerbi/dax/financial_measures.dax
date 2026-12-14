@@ -68,3 +68,40 @@ SUM ( mart_executive_financial_trends[observed_net_collections] )
 
 Trend Gross Collection Rate =
 DIVIDE ( [Trend Net Collections], [Trend Gross Charges] )
+
+Payer Payments = SUM ( mart_payer_performance[payment_amount] )
+
+Payer Outstanding Balance =
+SUM ( mart_payer_performance[outstanding_balance] )
+
+Payer Open AR Claims = SUM ( mart_payer_performance[open_ar_claim_count] )
+
+Payer Mix Rate =
+DIVIDE (
+    [Payer Payments],
+    CALCULATE (
+        [Payer Payments],
+        REMOVEFILTERS (
+            mart_payer_performance[payer_performance_key],
+            mart_payer_performance[payer_basis_id],
+            mart_payer_performance[payer_name]
+        )
+    )
+)
+
+Payer Average Payment Days =
+DIVIDE (
+    SUMX (
+        mart_payer_performance,
+        mart_payer_performance[average_payment_days]
+            * mart_payer_performance[payment_speed_eligible_claim_count]
+    ),
+    SUM ( mart_payer_performance[payment_speed_eligible_claim_count] )
+)
+
+Payer Potential Variance Amount =
+SUM ( mart_payer_performance[potential_payment_variance_amount] )
+
+Payer Denied Amount = SUM ( mart_payer_performance[denied_amount] )
+
+Payer Data As Of = MAX ( mart_payer_performance[reporting_as_of_date] )

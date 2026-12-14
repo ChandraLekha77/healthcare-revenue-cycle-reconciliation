@@ -488,3 +488,25 @@ visuals, slicers, interaction behavior, unavailable-value display rules, and
 SQL reconciliation procedure. Net collection rate and days in A/R must remain
 blank with their availability statuses when required inputs are absent; they
 must not be displayed as zero.
+
+## Day 22: build the Payer Performance dashboard
+
+Build the payer-level dashboard mart and its reconciliation test:
+
+```powershell
+dbt build --select mart_payer_performance payer_performance_consistency `
+    --project-dir dbt --profiles-dir dbt
+```
+
+Validate unfiltered portfolio totals and payer-level Power BI values with:
+
+```powershell
+Get-Content sql/validation/powerbi_payer_performance_validation.sql -Raw |
+    docker compose exec -T postgres psql -U $env:POSTGRES_USER `
+        -d $env:POSTGRES_DB -f -
+```
+
+Follow `powerbi/README.md` for the page layout, payer slicer, measures, status
+display rules, and SQL reconciliation steps. Payment speed is a service-to-first-
+positive-payment proxy. Fee-schedule variances and denials remain blank with
+explicit availability statuses when source prerequisites are unsupported.

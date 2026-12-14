@@ -326,3 +326,38 @@ write-off amount analyses remain unavailable instead of producing invented data.
 equation, source-balance differences, ineligible fee comparisons, and
 nonnegative leakage amounts. `revenue_leakage_no_double_count` prevents the same
 entity from contributing more than one leakage row.
+
+## 13. Payer performance dashboard metrics
+
+`mart_payer_performance` has one row per claim-primary-insurance identifier and
+uses the same attribution rule as payer mix and A/R aging. The identifier does
+not prove which organization remitted a payment. Unmatched and null identifiers
+remain explicit and are not reclassified as self-pay.
+
+Payer payments and payer mix reuse `mart_payer_mix`. Outstanding balance is the
+eligible positive calculated A/R from `mart_ar_aging_by_payer`; zero means that
+the payer has no balance in that narrowly defined eligible population, not that
+the underlying claim subledger is complete.
+
+Payment speed is a descriptive proxy:
+
+```text
+claim payment days = first positive payment transaction date - service date
+payer average payment days = arithmetic mean of eligible claim payment days
+```
+
+Only claims with both dates and a nonnegative interval are eligible. The metric
+is not adjudication turnaround time, clean-claim processing time, or evidence of
+payer contractual performance. Missing or chronologically invalid intervals are
+excluded and disclosed through the status and eligible-claim count.
+
+Potential fee-schedule variance amounts remain null when no charge line passes
+all comparison requirements documented in section 11. A future non-null result
+is a review indicator, not a contractual underpayment. Denial counts and amounts
+remain null because the source has no supported denial status, reason, amount,
+or adjudication population. The dashboard displays these availability statuses
+instead of converting unsupported results to zero.
+
+`payer_performance_consistency` reconciles total payments to `mart_payer_mix`,
+eligible positive A/R to `mart_ar_aging_by_payer`, and prevents unavailable
+denial or fee-variance metrics from carrying values.

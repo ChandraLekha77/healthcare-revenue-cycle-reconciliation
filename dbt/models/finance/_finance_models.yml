@@ -224,3 +224,54 @@ models:
           - accepted_values:
               arguments:
                 values: [transaction_month_claim_primary_insurance_basis]
+
+  - name: mart_payer_performance
+    description: >-
+      One row per claim-primary-insurance payer attribution for the Power BI
+      Payer Performance page. Payments, positive A/R, payment-speed proxy,
+      payer mix, fee-schedule comparison availability, and denial availability
+      retain explicit source limitations.
+    columns:
+      - name: payer_performance_key
+        data_tests: [not_null, unique]
+      - name: payer_name
+        data_tests: [not_null]
+      - name: payment_amount
+        data_tests: [not_null]
+      - name: outstanding_balance
+        data_tests: [not_null]
+      - name: payment_speed_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - unavailable_no_chronologically_valid_paid_claims
+                  - partial_excludes_missing_or_negative_intervals
+                  - available_service_to_first_payment_proxy
+      - name: potential_variance_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - unavailable_no_comparable_fee_schedule_records
+                  - available_review_indicator_not_contractual_underpayment
+      - name: denial_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [unavailable_missing_denial_status_and_amount]
+      - name: payer_mix_basis
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [claim_primary_insurance_payment_basis]
+      - name: payer_attribution_basis
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [claim_primary_insurance_attribution]
