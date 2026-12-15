@@ -510,3 +510,25 @@ Follow `powerbi/README.md` for the page layout, payer slicer, measures, status
 display rules, and SQL reconciliation steps. Payment speed is a service-to-first-
 positive-payment proxy. Fee-schedule variances and denials remain blank with
 explicit availability statuses when source prerequisites are unsupported.
+
+## Day 23: build A/R Aging and integrate the report
+
+Build the claim-grain A/R dashboard model and reconciliation test:
+
+```powershell
+dbt build --select mart_ar_aging_detail ar_dashboard_consistency `
+    --project-dir dbt --profiles-dir dbt
+```
+
+Validate card, bucket, payer, department, and provider totals with:
+
+```powershell
+Get-Content sql/validation/powerbi_ar_aging_validation.sql -Raw |
+    docker compose exec -T postgres psql -U $env:POSTGRES_USER `
+        -d $env:POSTGRES_DB -f -
+```
+
+Follow `powerbi/README.md` to create the four-bucket A/R page and integrate the
+Executive Summary, Claims Reconciliation, Payer Performance, A/R Aging, and Data
+Quality pages. Save the PBIX only after all five pages refresh and their totals
+and representative filter selections reconcile to SQL.

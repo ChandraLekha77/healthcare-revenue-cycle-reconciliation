@@ -361,3 +361,26 @@ instead of converting unsupported results to zero.
 `payer_performance_consistency` reconciles total payments to `mart_payer_mix`,
 eligible positive A/R to `mart_ar_aging_by_payer`, and prevents unavailable
 denial or fee-variance metrics from carrying values.
+
+## 14. A/R dashboard detail and organizational identifiers
+
+`mart_ar_aging_detail` retains one row per claim and adds payer name plus source
+provider and department identifiers to the existing A/R fields. Dashboard aging
+charts include only open A/R with a usable service-date age and therefore use
+exactly the `0_30`, `31_60`, `61_90`, and `90_plus` populations documented in
+section 7. `not_open_ar` and `unknown_age` remain in the model for transparent
+reconciliation but are excluded from the four-bucket page visuals.
+
+The pinned `claims.csv` profile contains 117,889 rows. `PROVIDERID`,
+`DEPARTMENTID`, and `PATIENTDEPARTMENTID` are each populated on all 117,889
+rows; the file contains 1,123 distinct provider IDs and 7 distinct department
+IDs. This supports identifier-level grouping. No provider-name, department-name,
+specialty, facility, or organizational hierarchy reference is available, so the
+dashboard must not invent or infer those attributes.
+
+Department/provider revenue analysis uses gross synthetic charge amounts and
+observed payment components carried by each claim. It is not net revenue,
+contractual reimbursement, or actual cash performance. The A/R amount remains
+the documented eligible positive calculated balance. `ar_dashboard_consistency`
+reconciles claim counts, charges, payments, and eligible balances back to
+`fct_ar_aging`, including the four-bucket total.

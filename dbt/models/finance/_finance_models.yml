@@ -275,3 +275,46 @@ models:
           - accepted_values:
               arguments:
                 values: [claim_primary_insurance_attribution]
+
+  - name: mart_ar_aging_detail
+    description: >-
+      Claim-grain Power BI A/R aging dataset with payer, provider, and department
+      identifiers. The four dashboard buckets include only dated positive A/R;
+      all other claims remain available for revenue-total reconciliation.
+    columns:
+      - name: claim_id
+        data_tests: [not_null, unique]
+      - name: provider_id
+        data_tests: [not_null]
+      - name: department_id
+        data_tests: [not_null]
+      - name: payer_name
+        data_tests: [not_null]
+      - name: reporting_as_of_date
+        data_tests: [not_null]
+      - name: eligible_outstanding_balance
+        data_tests: [not_null]
+      - name: ar_aging_bucket
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - not_open_ar
+                  - unknown_age
+                  - "0_30"
+                  - "31_60"
+                  - "61_90"
+                  - "90_plus"
+      - name: aging_bucket_sort_order
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+      - name: payer_attribution_basis
+        data_tests: [not_null]
+      - name: provider_attribution_basis
+        data_tests: [not_null]
+      - name: department_attribution_basis
+        data_tests: [not_null]

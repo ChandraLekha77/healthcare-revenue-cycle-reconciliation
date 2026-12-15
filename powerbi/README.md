@@ -22,6 +22,7 @@ Import these `analytics` models:
 - `mart_financial_kpis`
 - `mart_executive_financial_trends`
 - `mart_payer_performance`
+- `mart_ar_aging_detail`
 
 ## Claims Reconciliation page
 
@@ -138,6 +139,70 @@ Keep a visible statement that all financial values are synthetic and payer
 attribution uses the claim primary-insurance identifier rather than proof of the
 actual remitting entity.
 
+## A/R Aging page
+
+Create a page named `A/R Aging` from `mart_ar_aging_detail`. Apply page filters
+`is_open_ar = TRUE` and `days_in_ar is not blank` so the four approved buckets
+represent only dated positive calculated balances. Sort `ar_aging_bucket` by
+`aging_bucket_sort_order` and display the labels as `0–30`, `31–60`, `61–90`,
+and `90+`; do not change the stored model values.
+
+Use these visuals:
+
+| Visual | Fields or measure | Display rule |
+| --- | --- | --- |
+| Outstanding A/R card | `AR Aging Outstanding Balance` | Currency |
+| Open claims card | `AR Aging Open Claim Count` | Whole number |
+| Data-as-of card | `AR Aging Data As Of` | Date |
+| Aging distribution | `ar_aging_bucket`, `AR Aging Outstanding Balance` | Column chart sorted 1–4 |
+| Payer aging matrix | `payer_name`, `ar_aging_bucket`, `AR Aging Outstanding Balance` | Show payer ID in tooltip/detail |
+| Department revenue | `department_id`, `AR Aging Gross Charges`, `AR Aging Payments` | Identifier-level analysis only |
+| Provider revenue | `provider_id`, `AR Aging Gross Charges`, `AR Aging Payments` | Top-N bar chart plus complete detail table |
+
+Add slicers for payer, aging bucket, department ID, provider ID, and service date.
+Every slicer must affect all page visuals unless a visible annotation states an
+exception. Department and provider fields are included because the pinned claims
+file has 117,889 of 117,889 rows populated for each. The source contains 7
+department IDs and 1,123 provider IDs, but supplies no dimension names or
+organizational hierarchy. Do not infer names, specialties, facilities, or owners.
+
+Revenue visuals use synthetic source charges and observed payment components;
+they are not net revenue or contractual reimbursement. A/R values use only the
+documented positive calculated-balance population.
+
+Recommended layout:
+
+```text
+A/R Aging                       [Payer] [Bucket] [Department] [Provider]
+[Outstanding A/R] [Open Claims] [Data As Of]
+[Outstanding balance by aging bucket                           ]
+[Payer x aging matrix                    ] [Department revenue ]
+[Provider revenue analysis                                     ]
+```
+
+## Integrated report navigation
+
+The report must contain exactly these five visible analytical pages in order:
+
+1. `Executive Summary`
+2. `Claims Reconciliation`
+3. `Payer Performance`
+4. `A/R Aging`
+5. `Data Quality`
+
+Add the same page navigator to each page, keep page names and measure formatting
+consistent, and retain the synthetic-data disclaimer on every page. Sync payer
+slicers only between pages whose models use the documented claim-primary-
+insurance attribution. Do not sync transaction-month and claim-service-date
+slicers because they represent different date grains. Keep unavailable-value
+statuses visible and do not convert null financial measures to zero.
+
+Before saving, refresh every imported table, verify that no visual has a query or
+relationship error, test the page navigator, clear all filters, and execute each
+page's validation SQL. Then test at least one payer filter and one A/R bucket
+filter against equivalent SQL predicates. Save the validated report as
+`powerbi/dashboards/healthcare_revenue_cycle.pbix`.
+
 ## Validation
 
 Run `sql/validation/powerbi_phase1_validation.sql` against PostgreSQL and compare
@@ -157,6 +222,13 @@ first two SQL result sets. Then compare every payer row with the third result se
 and repeat for at least one payer selection. The fourth query must return zero
 rows; any returned row means an unsupported value was displayed as available.
 
-The tracked PBIX must be saved only after both pages refresh successfully and
+For the A/R Aging page, run
+`sql/validation/powerbi_ar_aging_validation.sql`. Reconcile the unfiltered card
+to the first two results, the four chart buckets to the third result, and the
+payer matrix to the fourth result. The department and provider visuals must
+match the fifth and sixth results. Repeat at least one payer-and-bucket selection
+using equivalent `WHERE` predicates.
+
+The tracked PBIX must be saved only after all five pages refresh successfully and
 totals reconcile. Screenshots must be captured only after that validation; an
 empty or disconnected report is not a deliverable.

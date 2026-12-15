@@ -105,3 +105,28 @@ SUM ( mart_payer_performance[potential_payment_variance_amount] )
 Payer Denied Amount = SUM ( mart_payer_performance[denied_amount] )
 
 Payer Data As Of = MAX ( mart_payer_performance[reporting_as_of_date] )
+
+AR Aging Outstanding Balance =
+SUM ( mart_ar_aging_detail[eligible_outstanding_balance] )
+
+AR Aging Open Claim Count =
+CALCULATE (
+    DISTINCTCOUNT ( mart_ar_aging_detail[claim_id] ),
+    mart_ar_aging_detail[is_open_ar] = TRUE (),
+    NOT ISBLANK ( mart_ar_aging_detail[days_in_ar] )
+)
+
+AR Aging Gross Charges = SUM ( mart_ar_aging_detail[gross_charge_amount] )
+
+AR Aging Payments = SUM ( mart_ar_aging_detail[payment_amount] )
+
+AR Aging Balance Share =
+DIVIDE (
+    [AR Aging Outstanding Balance],
+    CALCULATE (
+        [AR Aging Outstanding Balance],
+        REMOVEFILTERS ( mart_ar_aging_detail[ar_aging_bucket] )
+    )
+)
+
+AR Aging Data As Of = MAX ( mart_ar_aging_detail[reporting_as_of_date] )
