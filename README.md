@@ -532,3 +532,61 @@ Follow `powerbi/README.md` to create the four-bucket A/R page and integrate the
 Executive Summary, Claims Reconciliation, Payer Performance, A/R Aging, and Data
 Quality pages. Save the PBIX only after all five pages refresh and their totals
 and representative filter selections reconcile to SQL.
+
+## Day 24: run the pipeline with Airflow
+
+Create the local environment file once and replace every placeholder password.
+The password embedded in `AIRFLOW_DATABASE_SQL_ALCHEMY_CONN` must be URL-encoded
+and must match the PostgreSQL credentials. Never commit `.env`.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Build the pinned Airflow image and initialize its metadata tables and admin user:
+
+```powershell
+docker compose build airflow-init airflow-webserver airflow-scheduler
+docker compose up airflow-init
+```
+
+Start PostgreSQL, the Airflow webserver, and scheduler:
+
+```powershell
+docker compose up -d postgres airflow-webserver airflow-scheduler
+docker compose ps
+docker compose exec airflow-scheduler airflow dags list-import-errors
+```
+
+Open `http://localhost:8080`, sign in with the local values from `.env`, unpause
+`healthcare_revenue_cycle`, and trigger it. The equivalent CLI trigger is:
+
+```powershell
+docker compose exec airflow-scheduler `
+    airflow dags unpause healthcare_revenue_cycle
+docker compose exec airflow-scheduler `
+    airflow dags trigger healthcare_revenue_cycle
+docker compose exec airflow-scheduler `
+    airflow dags list-runs -d healthcare_revenue_cycle
+```
+
+The DAG validates and ingests the preserved Synthea and CMS sources in two
+branches. Both ingestion tasks must succeed before `dbt run`; `dbt test` runs
+only after every model finishes successfully. Each task uses fail-fast shell
+execution, two exponential-backoff retries, a three-hour timeout, and task-level
+Airflow logs. Source/database row-count reconciliation is written to ingestion
+logs, while dbt test failures are visible through the final task and Airflow UI.
+
+For a synchronous local end-to-end test, run:
+
+```powershell
+docker compose exec airflow-scheduler `
+    airflow dags test healthcare_revenue_cycle 2026-12-16
+```
+
+Inspect task logs in the UI or under the `airflow_logs` Docker volume. Stop the
+services without deleting database or log volumes:
+
+```powershell
+docker compose down
+```

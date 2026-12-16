@@ -169,3 +169,24 @@ The initial deployment is local and containerized:
 Production hosting, secret management, backup, recovery, monitoring, access
 control, and service-level objectives are not yet selected and remain out of the
 current scope.
+## Airflow orchestration
+
+The local Docker environment runs PostgreSQL, an Airflow webserver, and an
+Airflow scheduler. Airflow uses `LocalExecutor` with metadata stored in the same
+local PostgreSQL database while project data remains isolated in the `raw`,
+`staging`, and `analytics` schemas. Credentials and the Airflow metadata
+connection are supplied only through the ignored `.env` file.
+
+The manually triggered `healthcare_revenue_cycle` DAG has two source branches:
+
+```text
+validate Synthea -> ingest Synthea --+
+                                      +-> dbt run -> dbt test
+validate CMS -----> ingest CMS ------+
+```
+
+Ingestion commands validate preserved sources and reconcile source/database row
+counts before returning success. A nonzero command exit fails the task, blocks
+downstream transformations, and remains visible in Airflow task logs. The DAG is
+limited to one active run to prevent concurrent full-refresh ingestion from
+replacing the same raw tables.
