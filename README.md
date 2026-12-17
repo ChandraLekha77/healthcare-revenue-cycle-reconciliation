@@ -5,6 +5,114 @@ healthcare encounters, claims, and payments with supporting public reference
 data. Synthea financial fields are synthetic and must not be interpreted as
 actual hospital financial performance.
 
+## Release status
+
+The ingestion, reconciliation, financial-modeling, dbt, validation-query, and
+Airflow orchestration code is implemented and statically validated. The final
+2026-12-17 QA run passed Python tests, source integrity checks, dbt parsing, SQL
+parsing, Git integrity, and history secret scanning.
+
+The project is **not yet a fully verified Power BI release**: Docker Desktop was
+not running, `.env` was intentionally absent, Power BI Desktop was not installed,
+and the tracked PBIX is empty. Consequently, the end-to-end Airflow run, live dbt
+tests against PostgreSQL, five-page report refresh, and genuine screenshots are
+still release gates. See [PROJECT_RELEASE.md](docs/PROJECT_RELEASE.md) for the
+evidence and exact blockers.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    S[Synthea CSVs] --> V[Python validation and ingestion]
+    C[CMS references] --> V
+    A[Airflow DAG] --> V
+    V --> R[(PostgreSQL raw)]
+    R --> D[dbt staging, intermediate and core]
+    D --> Q[dbt reconciliation and finance tests]
+    Q --> M[(Analytics marts)]
+    M --> P[Power BI semantic/report specification]
+    M --> X[SQL validation queries]
+```
+
+Airflow validates both source families, ingests them independently, waits for
+both branches, runs all dbt models, and then runs dbt tests. PostgreSQL separates
+`raw`, `staging`, and `analytics` schemas. Full component details are in
+[system_architecture.md](docs/architecture/system_architecture.md).
+
+## Prerequisites
+
+- Docker Desktop with the Linux engine running and Docker Compose available.
+- Python 3.11 or later.
+- Power BI Desktop for producing and validating the five-page PBIX.
+- Approximately 1 GB of local working space for sources, images, database data,
+  logs, and build artifacts.
+- A local ignored `.env` copied from `.env.example`; never commit real secrets.
+
+## Quick start
+
+```powershell
+Copy-Item .env.example .env
+# Replace every placeholder credential in .env first.
+python -m pip install -r requirements.txt
+docker compose build airflow-init airflow-webserver airflow-scheduler
+docker compose up airflow-init
+docker compose up -d postgres airflow-webserver airflow-scheduler
+docker compose exec airflow-scheduler `
+    airflow dags trigger healthcare_revenue_cycle
+```
+
+For a direct run without Airflow, load both source families and build dbt:
+
+```powershell
+python scripts/load_raw_data.py
+python scripts/load_cms_data.py
+dbt build --project-dir dbt --profiles-dir dbt
+```
+
+## Data sources
+
+| Source | Project use | Release boundary |
+| --- | --- | --- |
+| Official Synthea November 2021 CSV sample | Patients, encounters, procedures, medications, conditions, claims, transactions, and payers | Fully synthetic; never actual patients or hospital financial results |
+| CMS FY 2027 ICD-10-CM | Diagnosis-code reference | Version/effective-date aware; unknown applicability is not labelled invalid |
+| CMS October 2026 HCPCS Level II | Procedure-code reference | Does not provide a comprehensive licensed CPT dataset |
+| CMS RVU26D MPFS | National Medicare RVU reference inputs | Not a payer contract or automatic underpayment benchmark |
+
+Raw CSV/ZIP files are ignored by Git. Tracked inventories preserve provenance,
+hashes, sizes, versions, and source row/member counts.
+
+## Analytical and dashboard scope
+
+The analytics layer covers supported encounter-to-claim and claim-to-transaction
+matching, exception detection, data quality, financial transaction classification,
+claim balances, A/R aging, payer mix/performance, and controlled fee-reference
+comparison readiness.
+
+The Power BI specification defines five pages:
+
+1. Executive Summary
+2. Claims Reconciliation
+3. Payer Performance
+4. A/R Aging
+5. Data Quality
+
+The DAX measures and SQL validation packs are tracked, but those pages are not
+claimed as delivered until a nonempty PBIX refreshes successfully and its cards,
+filters, and detail totals reconcile to PostgreSQL.
+
+## Verified findings and limitations
+
+- The pinned sources validate as 8 Synthea files containing 1,070,106 logical
+  rows and 3 CMS archives containing 32 members.
+- The dbt manifest contains 38 models, 233 declared tests, and 11 sources.
+- Matching uses documented source identifiers, never amount equality alone.
+- Contractual adjustments, denial amounts, write-offs, and final adjudication
+  fields are unavailable; unsupported KPIs remain null with explicit statuses.
+- CMS MPFS values are reference inputs, not contractual allowed amounts.
+- All financial values and findings derived from Synthea are synthetic and do
+  not represent actual hospital revenue, collections, A/R, leakage, or payer
+  performance.
+
 ## Project overview and architecture
 
 The pipeline preserves versioned Synthea and CMS files, validates and ingests

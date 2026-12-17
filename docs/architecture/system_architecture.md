@@ -42,7 +42,7 @@ flowchart LR
         KM[Financial KPI mart]
     end
 
-    subgraph Orchestration[Planned orchestration]
+    subgraph Orchestration[Airflow orchestration]
         A[Apache Airflow DAG]
     end
 
@@ -77,8 +77,8 @@ flowchart LR
     T -. validates .-> Transform
     L -. observes .-> Acquisition
     L -. observes .-> Database
-    A -. orchestrates .-> Acquisition
-    A -. orchestrates .-> Transform
+    A --> Acquisition
+    A --> Transform
 ```
 
 ## 3. Component responsibilities
@@ -93,8 +93,8 @@ flowchart LR
 | dbt staging | Standardize names, types, dates, numeric values, null handling, and source metadata. | Implemented for selected Synthea sources. |
 | dbt intermediate | Resolve identifier relationships and reference-code validation outcomes. | Implemented for encounter, claim, transaction, and selected code relationships. |
 | dbt core | Publish conformed dimensions and encounter, claim, and transaction facts. | Implemented and tested. |
-| Reconciliation and finance | Publish reconciliation exceptions, summaries, financial transactions, and claim balances under documented rules. | Phase 1 and initial Phase 2 models implemented; aging, denials, underpayments, and leakage remain future scope. |
-| Airflow | Schedule acquisition, load, dbt, validation, and publication dependencies. | Planned. |
+| Reconciliation and finance | Publish reconciliation exceptions, summaries, financial transactions, claim balances, aging, payer performance, fee-comparison readiness, and leakage review models under documented rules. | Implemented and statically validated; live release run remains pending. |
+| Airflow | Validate and ingest Synthea/CMS sources, then run dbt models and tests with logged failures and retries. | DAG and Docker services implemented and unit-tested; live DAG run remains pending because Docker was unavailable during final QA. |
 | Power BI | Present KPIs and drill-through exception detail from analytics models. | Phase 1 schema, DAX, page specification, and SQL validation queries implemented; PBIX requires a functional local Power BI/PostgreSQL session. |
 | Jupyter | Profile source structures and support controlled exploratory analysis. | Initial CMS exploration implemented. |
 
@@ -163,7 +163,7 @@ The initial deployment is local and containerized:
 
 - Docker Compose runs PostgreSQL 16.
 - Python scripts run from the project environment.
-- dbt Core and Airflow will connect through environment-driven configuration.
+- dbt Core and Airflow connect through environment-driven configuration.
 - Power BI will consume approved PostgreSQL analytics models.
 
 Production hosting, secret management, backup, recovery, monitoring, access
