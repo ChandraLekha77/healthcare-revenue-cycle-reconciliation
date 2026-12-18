@@ -19,6 +19,45 @@ tests against PostgreSQL, five-page report refresh, and genuine screenshots are
 still release gates. See [PROJECT_RELEASE.md](docs/PROJECT_RELEASE.md) for the
 evidence and exact blockers.
 
+## Project delivery milestones
+
+Status reflects repository evidence and the final QA environment. `Implemented`
+means the engineering artifacts exist and passed applicable offline validation;
+it does not replace a fresh database or Power BI release run.
+
+| Milestone | Planned delivery | Current status | Evidence or remaining gate |
+| --- | --- | --- | --- |
+| End of Week 1 | Repository structure, environment foundation, source acquisition, and requirements | **Complete** | Version-pinned Synthea/CMS inventories, Docker/PostgreSQL configuration, BRD, KPI definitions, source mapping, and architecture documentation are tracked. |
+| End of Week 2 | Raw Synthea/CMS ingestion, dbt configuration, staging, and tested core models | **Implemented; live rerun pending** | Streaming ingestion, 8 staging models, core dimensions/facts, dbt sources, and tests are present. The final QA machine had no running PostgreSQL instance. |
+| End of Week 3 | Encounter/claim/payment reconciliation, exception reporting, and initial Power BI pages | **Analytics complete; report pending** | Reconciliation and exception models, DAX, page specifications, and SQL validation queries are present. The PBIX remains empty and must not be presented as a completed report. |
+| End of Week 4 | Financial KPIs, A/R aging, fee-schedule comparison, and revenue leakage | **Implemented; live rerun pending** | Financial models and reconciliation controls are present and dbt parsing passed. Live PostgreSQL execution remains a release gate. |
+| End of Week 5 | Five-page Power BI report, Airflow, end-to-end validation, screenshots, README, and portfolio release | **Partially complete** | Airflow DAG, Docker services, documentation, QA report, demo, and portfolio material are complete. End-to-end DAG execution, nonempty five-page PBIX, SQL-to-visual reconciliation, and genuine screenshots remain blocked. |
+
+### Release completion checklist
+
+- [x] Repository architecture and environment templates
+- [x] Version-pinned Synthea and CMS acquisition/validation
+- [x] Transactional raw ingestion with row-count reconciliation
+- [x] dbt staging, core, reconciliation, and finance model definitions
+- [x] Airflow orchestration code, retries, logging, and dependency tests
+- [x] DAX measures, dashboard specifications, and SQL validation packs
+- [x] Final QA evidence, demo walkthrough, portfolio summary, and resume bullets
+- [ ] Successful full Airflow run against PostgreSQL
+- [ ] Successful execution of all dbt data tests against built relations
+- [ ] Refreshed and reconciled five-page Power BI report
+- [ ] Genuine screenshots captured from the validated report
+
+## README navigation
+
+- [Architecture](#architecture-at-a-glance)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
+- [Data sources](#data-sources)
+- [Analytics and dashboard scope](#analytical-and-dashboard-scope)
+- [Verified findings and limitations](#verified-findings-and-limitations)
+- [Detailed implementation guide](#detailed-implementation-guide)
+- [Final QA and portfolio evidence](docs/PROJECT_RELEASE.md)
+
 ## Architecture at a glance
 
 ```mermaid
@@ -113,50 +152,14 @@ filters, and detail totals reconcile to PostgreSQL.
   not represent actual hospital revenue, collections, A/R, leakage, or payer
   performance.
 
-## Project overview and architecture
+## Detailed implementation guide
 
-The pipeline preserves versioned Synthea and CMS files, validates and ingests
-them into PostgreSQL, standardizes them with dbt, and publishes tested analytical
-models for reconciliation, data quality, and financial review.
-
-```text
-Synthea CSV + CMS references
-          |
-Python acquisition, validation, and raw ingestion
-          |
-PostgreSQL: raw -> staging -> analytics
-          |
-dbt: staging -> intermediate -> core -> reconciliation/finance
-          |
-Power BI Phase 1 claims reconciliation and data quality pages
-```
-
-Configuration and credentials come from environment variables. Raw sources are
-preserved unchanged, matching uses supported identifiers rather than amount
-equality, and unsupported contractual or coding conclusions remain explicit
-unknowns. See `docs/architecture/system_architecture.md` for the detailed design.
-
-## Local setup
-
-1. Install Docker Desktop, Python 3.11 or later, and Power BI Desktop for the
-   reporting step.
-2. Copy `.env.example` to the ignored `.env` and set local PostgreSQL values.
-3. Install dependencies with `python -m pip install -r requirements.txt`.
-4. Start PostgreSQL with `docker compose up -d postgres`.
-5. Acquire and load sources using the documented Day 3, Day 4, Day 6, and Day 7
-   commands below.
-6. Build the dbt project with
-   `dbt build --project-dir dbt --profiles-dir dbt`.
-
-## Phase 1 scope
-
-Phase 1 covers source acquisition, raw ingestion, staging and core models,
-encounter-to-claim and claim-to-transaction matching, unbilled and duplicate
-review queues, code-reference validation, reconciliation summaries, data-quality
-metrics, and the initial Power BI report specification. It does not claim real
-hospital performance, adjudication correctness, payer contract compliance, or
-validity for codes whose source system and applicable reference version are not
-known.
+The following sections preserve the day-by-day implementation and validation
+commands. Use the Quick start for a normal run; use this guide when inspecting a
+specific layer or reproducing an individual milestone. Credentials remain
+environment-driven, raw sources remain unchanged, matching uses supported
+identifiers rather than amount equality, and unsupported contractual or coding
+conclusions remain explicit unknowns.
 
 ## Day 2: local PostgreSQL
 
